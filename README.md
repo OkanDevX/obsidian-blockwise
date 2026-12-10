@@ -8,17 +8,37 @@ If you came to Obsidian from a block editor such as Notion and miss its editing 
 
 ## Features
 
-- **Slash menu:** type `/` to insert a heading, list, to-do, quote, callout, toggle, code block, divider, table, math block, link, embed or today's date.
-- **Turn into:** change any block to another type and keep its text. A paragraph becomes a heading, a bulleted list becomes a to-do list, a callout becomes plain text, and so on.
-- **Underline:** <kbd>Ctrl</kbd>+<kbd>U</kbd>, stored as `<u>text</u>`, which Obsidian renders in live preview and reading view.
-- **Highlight and strikethrough** shortcuts.
-- **New line below or above** without splitting the current line. Lists, to-dos, numbered lists and quotes continue automatically.
-- **Duplicate** a block, and **move** blocks up and down. List items move with their nested children; code blocks and callouts move as one piece.
-- **Everything is a command**, so you can rebind any shortcut in *Settings → Hotkeys* and turn the built-in shortcuts off.
+Some of these are new to Obsidian; others already exist in Obsidian and Blockwise only gives them a keyboard shortcut. The tables below say which is which. Shortcuts are shown for Windows and Linux; see [Keyboard shortcuts](#keyboard-shortcuts) for macOS.
+
+### New editing actions
+
+| Feature | What Blockwise does | Obsidian without Blockwise |
+| --- | --- | --- |
+| [Slash menu](#slash-menu) | Type `/` to pick a block (heading, list, to-do, callout, toggle, code, table…) with icons and search. On an empty line it changes that line; on a line with text it adds the block below. | The core *Slash commands* plugin, off by default, lists every command in the app rather than blocks. |
+| [Turn into](#turn-into) | Changes the block under the cursor to any other type and keeps the text, from one picker, the right-click menu or a shortcut. Works on several lines at once and converts to and from callouts, toggles and code blocks. | Separate commands for headings, lists, to-dos and quotes. Nothing converts a callout or code block back to text, or a paragraph into a toggle. |
+| Underline | <kbd>Ctrl</kbd>+<kbd>U</kbd> wraps the selection, or the word at the cursor, in `<u>…</u>`. Press it again to remove it. | No underline at all: Markdown has no underline syntax, and Obsidian has no command for the `<u>` tag it can display. |
+| New line below / above | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> opens an empty line below without splitting the current one, wherever the cursor is. Lists, to-dos, numbered lists and quotes continue with the right marker. | No equivalent. <kbd>Enter</kbd> splits the line at the cursor. |
+| Duplicate block | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> copies the current block below itself: a line, a list item with its nested items, or a whole code block or callout. | No equivalent. |
+| Move block | <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> moves the whole block: a list item moves with its nested items, a code block or callout moves as one piece. | *Move line up* / *Move line down* commands move a single line and have no default shortcut. |
+
+### Shortcuts for actions Obsidian already has
+
+Obsidian can already do these through its own commands, but gives them no keyboard shortcut. Blockwise adds the shortcut; the Markdown it writes is the same.
+
+| Action | Markdown | Obsidian command | Blockwise shortcut |
+| --- | --- | --- | --- |
+| Highlight | `==text==` | *Toggle highlight* | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> |
+| Strikethrough | `~~text~~` | *Toggle strikethrough* | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> |
+| Heading 1–3 | `# `, `## `, `### ` | *Set as heading 1–3* | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>3</kbd> |
+| To-do, bulleted and numbered list | `- [ ] `, `- `, `1. ` | *Toggle checkbox status*, *Toggle bullet list*, *Toggle numbered list* | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd>–<kbd>6</kbd> |
+
+### Everything is a command
+
+Every action is also a command in the command palette, so you can give it a different hotkey in *Settings → Hotkeys*, and turn Blockwise's own shortcuts off in its settings.
 
 ## Keyboard shortcuts
 
-On macOS, <kbd>Ctrl</kbd> is <kbd>⌘</kbd>.
+All of Blockwise's shortcuts in one place.
 
 | Action | Windows / Linux | macOS |
 | --- | --- | --- |
@@ -42,7 +62,7 @@ The "turn into" numbers follow Notion's layout.
 **Why some keys differ from Notion:** Obsidian's own hotkeys always take priority over plugin shortcuts in the editor, so Blockwise only uses keys that Obsidian leaves free by default.
 
 - <kbd>Ctrl</kbd>+<kbd>D</kbd> deletes the current line in Obsidian, so duplicate is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>. If you prefer <kbd>Ctrl</kbd>+<kbd>D</kbd>, remove the hotkey from Obsidian's *Delete paragraph* command and assign it to *Blockwise: Duplicate block*.
-- <kbd>Ctrl</kbd>+<kbd>E</kbd> switches between editing and reading view in Obsidian, so inline code has no default shortcut. Use the *Toggle inline code* command or assign a hotkey to it.
+- <kbd>Ctrl</kbd>+<kbd>E</kbd> switches between editing and reading view in Obsidian, so inline code has no default shortcut. Give Obsidian's own *Toggle code* command a hotkey if you want one.
 - <kbd>Ctrl</kbd>+<kbd>Enter</kbd> still opens the link under the cursor in a new tab, as in Obsidian. Anywhere else it opens a new line below.
 
 ## Slash menu
@@ -113,17 +133,9 @@ Blockwise is not in the community plugin directory yet.
 2. Put them in `<your vault>/.obsidian/plugins/blockwise/`.
 3. Reload Obsidian and turn on **Blockwise** in *Settings → Community plugins*.
 
-## Roadmap
-
-- [x] **0.1:** slash menu, turn into, underline / highlight / strikethrough, new line below and above, duplicate and move blocks.
-- [ ] **0.2:** floating toolbar when you select text; `+` and `⋮⋮` block handles in the margin with a block menu.
-- [ ] **0.3:** drag and drop blocks; text and background colors.
-
-Ideas and feedback are welcome in [issues](https://github.com/OkanDevX/obsidian-blockwise/issues).
-
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the plugin and run the tests.
+Bug reports, ideas and pull requests are welcome. Report bugs and suggest features in [issues](https://github.com/OkanDevX/obsidian-blockwise/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the plugin and run the tests.
 
 ## License
 
