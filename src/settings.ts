@@ -4,6 +4,8 @@ import { describeShortcuts } from "./keymap";
 
 export interface BlockwiseSettings {
 	slashMenu: boolean;
+	/** Faint "Type / to insert a block" hint on the cursor's empty line. */
+	emptyLineHint: boolean;
 	/** Floating toolbar above selected text (desktop only). */
 	selectionToolbar: boolean;
 	/** `+` and `⋮⋮` handles in the margin next to blocks (desktop only). */
@@ -19,6 +21,7 @@ export interface BlockwiseSettings {
 
 export const DEFAULT_SETTINGS: BlockwiseSettings = {
 	slashMenu: true,
+	emptyLineHint: true,
 	selectionToolbar: true,
 	blockHandles: true,
 	formattingShortcuts: true,
@@ -47,6 +50,16 @@ export class BlockwiseSettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(settings.slashMenu).onChange(async (v) => {
 					settings.slashMenu = v;
+					await save();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Hint on empty lines")
+			.setDesc("Show a faint \"Type / to insert a block\" on the empty line the cursor is on. It is not written into the note.")
+			.addToggle((t) =>
+				t.setValue(settings.emptyLineHint).onChange(async (v) => {
+					settings.emptyLineHint = v;
 					await save();
 				}),
 			);

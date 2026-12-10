@@ -163,6 +163,7 @@ check("drop last line up", "a\nb\nc|", drop(3, 3, 2), "a\nc|\nb");
 check("plus below opens slash", "a|\nb", (v) => insertBlockWithMenu(v, 1, false), "a\n/|\nb");
 check("plus below list skips children", "- a|\n  - c", (v) => insertBlockWithMenu(v, 1, false), "- a\n  - c\n/|");
 check("plus above", "a\nb|", (v) => insertBlockWithMenu(v, 2, true), "a\n/|\nb");
+check("plus on an empty line opens the menu there", "a\n|\nb", (v) => insertBlockWithMenu(v, 2, false), "a\n/|\nb");
 
 // Text color
 const red = (v: EditorView) => setTextColor(v, "--color-red");

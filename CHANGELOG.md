@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Empty lines: click an empty line and the `+` and `⋮⋮` handles appear next to it, as in Notion. `+` on an empty line opens the slash menu on that line instead of adding another one.
+- A faint "Type / to insert a block" hint on the cursor's empty line. It is never written into the note, and can be turned off in settings.
+- Toolbar tooltips show each button's keyboard shortcut, read from what is really assigned (your hotkeys, Obsidian's defaults or Blockwise's shortcuts).
+- Fix: after a fast click or double-click, the selection toolbar sometimes stayed hidden.
+- README: screenshots of the main features.
+
 ## 0.3.1
 
 - Fix: in a narrow pane (a split, or a wide sidebar next to the note) the `+` and `⋮⋮` handles covered the start of the text. Blockwise now adds just enough left padding for them when Obsidian's margin is too small; wider panes are unchanged.

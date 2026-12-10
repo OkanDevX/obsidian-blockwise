@@ -180,3 +180,11 @@
 	opacity: 0.7;
 	pointer-events: none;
 }
+
+/* Empty line hint */
+
+.blockwise-empty-hint {
+	color: var(--text-faint);
+	pointer-events: none;
+	user-select: none;
+}

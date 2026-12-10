@@ -14,6 +14,8 @@ export interface ToolbarHost {
 	app: App;
 	enabled(): boolean;
 	opsOptions(): OpsOptions;
+	/** Keyboard shortcut of a toolbar button, shown in its tooltip. */
+	shortcut?(buttonId: string): string | null;
 	/** Adds the color items, if colors are available. */
 	addColorItems?(menu: Menu, view: EditorView): void;
 }
@@ -77,13 +79,32 @@ export function selectionToolbar(host: ToolbarHost): Extension {
 class PointerTracker implements PluginValue {
 	static handlers = {
 		mousedown(this: PointerTracker, event: MouseEvent) {
-			if (event.button === 0) this.set(setPointerDown.of(true));
+			if (event.button !== 0) return;
+			this.down = true;
+			this.syncPointer();
 		},
 	};
 
+	/** Whether the mouse button is down right now, kept in step with the events. */
+	private down = false;
+
 	private readonly onMouseUp = () => {
-		if (this.view.state.field(uiField).pointerDown) this.set(setPointerDown.of(false));
+		if (!this.down) return;
+		this.down = false;
+		this.syncPointer();
 	};
+
+	/**
+	 * Copies the mouse state into the editor state a moment later. The state is
+	 * read when the timer fires, so a fast click, whose mouseup comes before the
+	 * mousedown's update, cannot leave the toolbar hidden.
+	 */
+	private syncPointer(): void {
+		window.setTimeout(() => {
+			if (!this.view.dom.isConnected) return;
+			if (this.view.state.field(uiField).pointerDown !== this.down) this.view.dispatch({ effects: setPointerDown.of(this.down) });
+		}, 0);
+	}
 
 	constructor(private readonly view: EditorView) {
 		view.dom.ownerDocument.addEventListener("mouseup", this.onMouseUp, true);
@@ -126,7 +147,8 @@ class Toolbar implements TooltipView {
 
 		this.dom.createDiv({ cls: "blockwise-toolbar-separator" });
 		for (const spec of this.formatButtons()) {
-			const button = this.dom.createEl("button", { attr: { "aria-label": spec.label } });
+			const key = host.shortcut?.(spec.id);
+			const button = this.dom.createEl("button", { attr: { "aria-label": key ? `${spec.label} (${key})` : spec.label } });
 			setIcon(button, spec.icon);
 			button.addEventListener("click", () => this.runFormat(spec));
 			this.buttons.push({ button, spec });

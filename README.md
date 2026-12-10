@@ -4,6 +4,8 @@ An [Obsidian](https://obsidian.md) plugin that adds **block-style editing** to t
 
 If you came to Obsidian from a block editor such as Notion and miss its editing comfort, Blockwise brings the parts that matter most for writing, **without changing how your notes are stored**. Every block is plain Markdown, so your notes stay readable in any editor and work with every other plugin.
 
+![Slash menu: type / to pick a block](docs/slash-menu.png)
+
 > **Status:** early development (0.x). Blockwise is not in Obsidian's community plugin directory yet; install it manually or with BRAT (see [Installation](#installation)).
 
 ## Features
@@ -15,7 +17,7 @@ Some of these are new to Obsidian; others already exist in Obsidian and Blockwis
 | Feature | What Blockwise does | Obsidian without Blockwise |
 | --- | --- | --- |
 | [Slash menu](#slash-menu) | Type `/` to pick a block (heading, list, to-do, callout, toggle, code, table…) with icons and search. On an empty line it changes that line; on a line with text it adds the block below. | The core *Slash commands* plugin, off by default, lists every command in the app rather than blocks. |
-| [Block handles](#block-handles) | Hover over a block and `+` and `⋮⋮` appear in the left margin. `+` adds a block below and opens the slash menu. `⋮⋮` opens the block menu (turn into, duplicate, move, delete); drag it to move the block anywhere in the note. | No equivalent. Blocks can only be moved by cutting and pasting, or line by line. |
+| [Block handles](#block-handles) | Hover over a block, or click an empty line, and `+` and `⋮⋮` appear in the left margin. `+` adds a block below and opens the slash menu. `⋮⋮` opens the block menu (turn into, duplicate, move, delete); drag it to move the block anywhere in the note. | No equivalent. Blocks can only be moved by cutting and pasting, or line by line. |
 | [Selection toolbar](#selection-toolbar) | Select text and a toolbar appears above it: block type, bold, italic, underline, strikethrough, inline code, highlight, link and color. | No toolbar on desktop. The formatting commands exist, but only in the command palette and the right-click menu. |
 | [Text color](#colors) | Colors selected text, or a whole block from the block menu, with the theme's colors. | No text color. |
 | [Background color](#colors) | Gives selected text, or every line of a block, a colored background. | Obsidian 1.15+ has colored highlights through its *Toggle red highlight*… commands, but no shortcut or menu for them, and nothing to color a whole block. |
@@ -71,7 +73,7 @@ The "turn into" numbers follow Notion's layout.
 
 ## Slash menu
 
-Type `/` at the start of a line, or after a space, and keep typing to filter. <kbd>↑</kbd>/<kbd>↓</kbd> to choose, <kbd>Enter</kbd> to insert, <kbd>Esc</kbd> to close.
+Type `/` at the start of a line, or after a space, and keep typing to filter. <kbd>↑</kbd>/<kbd>↓</kbd> to choose, <kbd>Enter</kbd> to insert, <kbd>Esc</kbd> to close. On an empty line, a faint *Type / to insert a block* reminds you (it is not written into the note, and you can turn it off).
 
 | Item | Search words | Result |
 | --- | --- | --- |
@@ -116,9 +118,17 @@ How blocks are converted:
 
 Move the mouse over a block and two buttons appear in the left margin, next to Obsidian's fold arrow:
 
+![The block menu opened from the ⋮⋮ handle, with the Turn into submenu](docs/block-menu.png)
+
 - **`+`** adds an empty line below the block and opens the [slash menu](#slash-menu). <kbd>Alt</kbd>-click adds it above.
 - **`⋮⋮`** opens the block menu when you click it: *Turn into*, *Color*, *Duplicate*, *Move up*, *Move down* and *Delete*.
 - **Drag `⋮⋮`** to move the block. A line shows where it will land; scroll by dragging near the top or bottom edge.
+
+![Dragging a to-do by its handle: a line shows where it will land](docs/drag-and-drop.png)
+
+Click an empty line and the handles appear there too, as in Notion: `+` opens the slash menu right on that line.
+
+![An empty line with its handles and the slash menu hint](docs/empty-line.png)
 
 A block is a paragraph, a heading, a list item with its nested items, a whole callout, quote, code block or table. The handles hide while you type and come back when you move the mouse.
 
@@ -128,10 +138,14 @@ In a narrow pane, where Obsidian leaves little room left of the text, Blockwise 
 
 Select text with the mouse or the keyboard and a toolbar appears above it:
 
+![The selection toolbar, with a tooltip showing the strikethrough shortcut](docs/selection-toolbar.png)
+
 - **Block type** (for example *Text* ▾): change the block with the same choices as *Turn into*.
 - **Bold, italic, strikethrough, inline code, highlight, link:** run Obsidian's own formatting commands, so the result is exactly what Obsidian writes. A button is highlighted when the selection already has that format.
 - **Underline:** Blockwise's `<u>…</u>` underline.
 - **Color** (palette icon): text and background [colors](#colors).
+
+Hover over a button to see its keyboard shortcut. The tooltip shows the hotkey that is really assigned: yours from *Settings → Hotkeys*, Obsidian's default, or Blockwise's own.
 
 The toolbar stays hidden inside code blocks and while you are still dragging to select.
 
@@ -140,6 +154,8 @@ Block handles and the selection toolbar are desktop only: on phones and tablets,
 ## Colors
 
 Pick a color from the palette button in the [selection toolbar](#selection-toolbar), or from *Color* in the [block menu](#block-handles) to color every line of a block. Choose *Default* to remove a color.
+
+![The color menu: text colors and background colors](docs/colors.png)
 
 | | Colors | Stored as |
 | --- | --- | --- |
@@ -153,6 +169,7 @@ Code blocks and tables are not colored.
 ## Settings
 
 - **Slash menu:** turn the `/` menu on or off.
+- **Hint on empty lines:** show or hide *Type / to insert a block* on the cursor's empty line.
 - **Selection toolbar** and **Block handles:** turn each one on or off (desktop only).
 - **Keyboard shortcuts:** turn the formatting, block and "turn into" shortcut groups on or off separately.
 - **Callout type:** the type used for new callouts and toggles (default `note`).

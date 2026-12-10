@@ -5,13 +5,15 @@ import { BLOCK_TYPES } from "./blocks";
 import { patchCtrlEnter } from "./ctrl-enter";
 import { getEditorView } from "./editor-view";
 import { buildKeymap } from "./keymap";
-import { duplicateBlock, insertLine, moveBlock, toggleWrap, turnInto, type OpsOptions } from "./ops";
+import { blockContentRanges, duplicateBlock, insertLine, moveBlock, toggleWrap, turnInto, type OpsOptions } from "./ops";
 import { BlockwiseSettingTab, DEFAULT_SETTINGS, type BlockwiseSettings } from "./settings";
 import { SlashMenu } from "./slash-menu";
+import { toolbarShortcut } from "./shortcut-labels";
 import { TurnIntoModal } from "./turn-into-modal";
 import { blockHandles } from "./ui/block-handles";
 import { addBlockColorItems, addSelectionColorItems } from "./ui/colors";
 import { addSubmenu } from "./ui/menus";
+import { emptyLineHint } from "./ui/empty-line-hint";
 import { selectionToolbar } from "./ui/selection-toolbar";
 
 export default class BlockwisePlugin extends Plugin {
@@ -63,6 +65,14 @@ export default class BlockwisePlugin extends Plugin {
 		return internal?.getPluginById?.("slash-command")?.enabled === true;
 	}
 
+	private shortcutGroups() {
+		return {
+			formatting: this.settings.formattingShortcuts,
+			blocks: this.settings.blockShortcuts,
+			turnInto: this.settings.turnIntoShortcuts,
+		};
+	}
+
 	private refreshEditorExtensions(): void {
 		this.editorExtensions.length = 0;
 		if (!Platform.isMobile) {
@@ -72,22 +82,22 @@ export default class BlockwisePlugin extends Plugin {
 					enabled: () => this.settings.selectionToolbar,
 					opsOptions: () => this.opsOptions(),
 					addColorItems: (menu, view) => addSelectionColorItems(menu, view),
+					shortcut: (id) => toolbarShortcut(this.app, id, this.shortcutGroups()),
 				}),
 				blockHandles({
 					enabled: () => this.settings.blockHandles,
 					opsOptions: () => this.opsOptions(),
-					addBlockColorItems: (menu, view, block) =>
-						addSubmenu(menu, "Color", "palette", (submenu) => addBlockColorItems(submenu, view, block)),
+					addBlockColorItems: (menu, view, block) => {
+						if (blockContentRanges(view.state.doc, block).length === 0) return;
+						addSubmenu(menu, "Color", "palette", (submenu) => addBlockColorItems(submenu, view, block));
+					},
 				}),
 			);
 		}
 		this.editorExtensions.push(
+			emptyLineHint(() => this.settings.slashMenu && this.settings.emptyLineHint),
 			buildKeymap({
-				groups: {
-					formatting: this.settings.formattingShortcuts,
-					blocks: this.settings.blockShortcuts,
-					turnInto: this.settings.turnIntoShortcuts,
-				},
+				groups: this.shortcutGroups(),
 				options: () => this.opsOptions(),
 			}),
 		);

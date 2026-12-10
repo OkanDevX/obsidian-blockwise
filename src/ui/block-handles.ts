@@ -8,7 +8,8 @@
 import type { Extension } from "@codemirror/state";
 import { type EditorView, type PluginValue, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { Menu, setIcon } from "obsidian";
-import { detectBlockType, handleBlockAt, type LineRange } from "../blocks";
+import { detectBlockType, findFence, handleBlockAt, isBlank, type LineRange } from "../blocks";
+import { isNoteEditor } from "./note-view";
 import { deleteBlock, duplicateBlock, insertBlockWithMenu, moveBlock, moveLinesTo, type OpsOptions, selectLine, turnInto } from "../ops";
 import { addSubmenu, addTurnIntoItems } from "./menus";
 
@@ -80,7 +81,32 @@ class BlockHandles implements PluginValue {
 		if (update.geometryChanged) this.measureMargin();
 		if (this.drag?.active) return;
 		if (update.docChanged || update.geometryChanged) this.hide();
+		if (update.docChanged || update.geometryChanged || update.selectionSet || update.focusChanged) {
+			// Reading positions is not allowed during an update, so wait for the measure phase.
+			const focusChanged = update.focusChanged;
+			this.view.requestMeasure({
+				key: this.cursorLineKey,
+				read: () => {
+					// Leave the handles alone while they show the block under the mouse.
+					if (this.dom.isShown() && !this.onCursorLine && !focusChanged) return { skip: true as const };
+					const lineNo = this.isActive() ? this.cursorBlankLine() : null;
+					if (lineNo === null) return null;
+					const block = { start: lineNo, end: lineNo };
+					return { block, placement: this.placement(block) };
+				},
+				write: (result) => {
+					if (this.drag || result?.skip) return;
+					if (!result) return this.hide();
+					this.place(result.block, result.placement);
+					this.onCursorLine = true;
+				},
+			});
+		}
 	}
+
+	private readonly cursorLineKey = {};
+	/** The handles show the cursor's empty line, not the block under the mouse. */
+	private onCursorLine = false;
 
 	destroy(): void {
 		this.setExtraMargin(null);
@@ -93,9 +119,28 @@ class BlockHandles implements PluginValue {
 
 	/** Handles are shown in note tabs only: not in canvas cards, hover previews or embeds. */
 	private isActive(): boolean {
-		if (!this.host.enabled()) return false;
-		const dom = this.view.dom;
-		return dom.closest('.workspace-leaf-content[data-type="markdown"]') !== null && dom.closest(".markdown-embed, .hover-popover") === null;
+		return this.host.enabled() && isNoteEditor(this.view);
+	}
+
+	/**
+	 * The empty line the cursor is on, if any. Like in Notion, clicking an
+	 * empty line makes it a block of its own and shows its handles.
+	 */
+	private cursorBlankLine(): number | null {
+		const { state } = this.view;
+		const range = state.selection.main;
+		if (!this.view.hasFocus || !range.empty || state.selection.ranges.length > 1) return null;
+		const line = state.doc.lineAt(range.head);
+		if (!isBlank(line.text) || findFence(state.doc, line.number)) return null;
+		return line.number;
+	}
+
+	/** Shows the handles on the cursor's empty line, or hides them. */
+	private showCursorLineOrHide(): void {
+		const lineNo = this.isActive() ? this.cursorBlankLine() : null;
+		if (lineNo === null) return this.hide();
+		this.show({ start: lineNo, end: lineNo });
+		this.onCursorLine = true;
 	}
 
 	/* ----------------------- room for the handles ----------------------- */
@@ -150,20 +195,22 @@ class BlockHandles implements PluginValue {
 		if (this.drag || !this.isActive()) return;
 		if (event.target instanceof Node && this.dom.contains(event.target)) return;
 		const lineNo = this.lineAtY(event.clientY);
-		const block = lineNo === null ? null : handleBlockAt(this.view.state.doc, lineNo);
-		if (!block) return this.hide();
+		let block = lineNo === null ? null : handleBlockAt(this.view.state.doc, lineNo);
+		if (!block && lineNo !== null && lineNo === this.cursorBlankLine()) block = { start: lineNo, end: lineNo };
+		if (!block) return this.showCursorLineOrHide();
 		if (this.block && this.block.start === block.start && this.block.end === block.end && this.dom.isShown()) return;
 		this.show(block);
+		this.onCursorLine = false;
 	};
 
 	private readonly onMouseLeave = (event: MouseEvent) => {
 		if (this.drag) return;
 		if (event.relatedTarget instanceof Node && this.view.dom.contains(event.relatedTarget)) return;
-		this.hide();
+		this.showCursorLineOrHide();
 	};
 
 	private readonly onScroll = () => {
-		if (!this.drag) this.hide();
+		if (!this.drag) this.showCursorLineOrHide();
 	};
 
 	/** Line under the vertical position `y`, or null outside the text. */
@@ -174,27 +221,50 @@ class BlockHandles implements PluginValue {
 		return this.view.state.doc.lineAt(pos).number;
 	}
 
+	/** Shows the handles next to `block`. For event handlers, outside editor updates. */
 	private show(block: LineRange): void {
+		this.place(block, this.placement(block));
+	}
+
+	/** Where the handles go for `block`, relative to the editor. Only reads the layout. */
+	private placement(block: LineRange): { left: number; top: number } | null {
 		const view = this.view;
 		const line = view.state.doc.line(block.start);
 		const indent = /^[ \t]*/.exec(line.text)?.[0].length ?? 0;
-		const coords = view.coordsAtPos(Math.min(line.from + indent, line.to), 1) ?? view.coordsAtPos(line.from, 1);
-		if (!coords) return this.hide();
-
-		this.block = block;
-		this.dom.show();
+		const anchor = Math.min(line.from + indent, line.to);
+		const coords = view.coordsAtPos(anchor, 1) ?? view.coordsAtPos(anchor, -1) ?? this.lineCoords(line.from);
+		if (!coords) return null;
 		const editor = view.dom.getBoundingClientRect();
 		const content = view.contentDOM.getBoundingClientRect();
 		const lineHeight = Math.min(coords.bottom - coords.top, view.defaultLineHeight * 2.2);
-		const left = Math.max(coords.left, content.left) - editor.left - GAP - this.dom.offsetWidth;
-		const top = coords.top - editor.top + (lineHeight - HANDLE_HEIGHT) / 2;
-		this.dom.style.left = `${Math.max(0, left)}px`;
-		this.dom.style.top = `${top}px`;
+		return {
+			left: Math.max(0, Math.max(coords.left, content.left) - editor.left - GAP - HANDLES_WIDTH),
+			top: coords.top - editor.top + (lineHeight - HANDLE_HEIGHT) / 2,
+		};
+	}
+
+	/** Shows the handles at a placement from `placement`. Only writes to the DOM. */
+	private place(block: LineRange, placement: { left: number; top: number } | null): void {
+		if (!placement) return this.hide();
+		this.block = block;
+		this.dom.show();
+		this.dom.style.left = `${placement.left}px`;
+		this.dom.style.top = `${placement.top}px`;
+	}
+
+	/** Top-left of a line from the layout, for lines `coordsAtPos` cannot place (an empty line at the end). */
+	private lineCoords(pos: number): { left: number; top: number; bottom: number } | null {
+		const view = this.view;
+		const block = view.lineBlockAt(pos);
+		const content = view.contentDOM.getBoundingClientRect();
+		const top = view.documentTop + block.top;
+		return { left: content.left, top, bottom: top + Math.min(block.height, view.defaultLineHeight) };
 	}
 
 	private hide(): void {
 		this.dom.hide();
 		this.block = null;
+		this.onCursorLine = false;
 	}
 
 	/* ------------------------------- "+" button ------------------------------- */

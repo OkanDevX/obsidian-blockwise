@@ -1,7 +1,7 @@
 {
   "id": "blockwise",
   "name": "Blockwise",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "minAppVersion": "1.4.0",
   "description": "Block-style editing: a slash menu, \"turn into\" for any block, block handles with drag and drop, a selection toolbar, text and background colors, underline, and block shortcuts.",
   "author": "Okan",

@@ -62,6 +62,9 @@ $env:OBSIDIAN_PLUGIN_DIR = "C:\path\to\test-vault\.obsidian\plugins\blockwise"; 
 | `src/ui/selection-toolbar.ts` | Toolbar above selected text |
 | `src/ui/block-handles.ts` | `+` and `⋮⋮` handles, block menu, drag and drop |
 | `src/ui/colors.ts` | Text and background colors |
+| `src/ui/empty-line-hint.ts` | "Type / to insert a block" hint on empty lines |
+| `src/ui/note-view.ts` | Tells note tabs apart from canvas cards, previews and embeds |
+| `src/shortcut-labels.ts` | Keyboard shortcuts shown in toolbar tooltips |
 | `src/ui/menus.ts` | Shared menu helpers |
 | `test/ops.test.ts` | Tests for the editor operations |
 

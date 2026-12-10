@@ -75,6 +75,8 @@ export function formatKey(key: string): string {
 	const parts = key.split("-");
 	const names: Record<string, [string, string]> = {
 		Mod: ["Ctrl", "⌘"],
+		Ctrl: ["Ctrl", "⌃"],
+		Meta: ["Win", "⌘"],
 		Shift: ["Shift", "⇧"],
 		Alt: ["Alt", "⌥"],
 		ArrowUp: ["↑", "↑"],
@@ -88,6 +90,12 @@ export function formatKey(key: string): string {
 		return p.length === 1 ? p.toUpperCase() : p;
 	});
 	return mac ? labels.join("") : labels.join("+");
+}
+
+/** The built-in shortcut with `key`, formatted, when its group is turned on. */
+export function builtInShortcut(key: string, groups: Record<ShortcutGroup, boolean>): string | null {
+	const shortcut = shortcuts().find((s) => s.key === key);
+	return shortcut && groups[shortcut.group] ? formatKey(shortcut.key) : null;
 }
 
 export function describeShortcuts(group: ShortcutGroup): { keys: string; label: string }[] {

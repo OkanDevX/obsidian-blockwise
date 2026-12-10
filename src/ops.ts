@@ -613,7 +613,13 @@ export function insertBlockWithMenu(view: EditorView, lineNo: number, above: boo
 	let at: number;
 	let insert: string;
 	let cursor: number;
-	if (above) {
+	const line = doc.line(lineNo);
+	if (isBlank(line.text)) {
+		// An empty line is already a place for a new block.
+		at = line.to;
+		insert = "/";
+		cursor = at + 1;
+	} else if (above) {
 		at = doc.line(lineNo).from;
 		insert = "/\n";
 		cursor = at + 1;
