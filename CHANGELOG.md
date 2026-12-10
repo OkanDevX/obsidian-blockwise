@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Block handles: hover over a block to see `+` and `⋮⋮` in the left margin. `+` adds a block below (Alt-click: above) and opens the slash menu.
+- Block menu: click `⋮⋮` to turn the block into another type, duplicate, move or delete it.
+- Drag and drop: drag `⋮⋮` to move a block anywhere in the note. List items move with their nested items; callouts, code blocks and tables move as one piece.
+- Selection toolbar: select text to change the block type or apply bold, italic, underline, strikethrough, inline code, highlight or a link.
+- Tables now count as one block for moving, duplicating and deleting.
+- Settings to turn the selection toolbar and block handles on or off. Both are desktop only.
+
 ## 0.1.0
 
 First release.

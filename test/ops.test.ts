@@ -5,8 +5,9 @@
  */
 import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { duplicateBlock, insertLine, moveBlock, prepareBlockLine, toggleWrap, turnInto } from "../src/ops";
-import type { BlockTypeId } from "../src/blocks";
+import { deleteBlock, duplicateBlock, insertBlockWithMenu, insertLine, moveBlock, moveLinesTo, prepareBlockLine, toggleWrap, turnInto } from "../src/ops";
+import { detectBlockType, handleBlockAt, type BlockTypeId } from "../src/blocks";
+import { Text } from "@codemirror/state";
 
 /** Document with `|` marking the cursor, or `[` and `]` marking a selection. */
 function makeView(marked: string): EditorView {
@@ -115,6 +116,53 @@ check("slash on empty line keeps the line", "|", (v) => { prepareBlockLine(v); t
 check("slash after text opens a new block", "Hello|", (v) => { prepareBlockLine(v); turnInto(v, "todo", opts); }, "Hello\n- [ ] |");
 check("slash on empty bullet changes it", "- |", (v) => { prepareBlockLine(v); turnInto(v, "todo", opts); }, "- [ ] |");
 check("slash inside callout stays inside", "> [!note]\n> text|", (v) => { prepareBlockLine(v); turnInto(v, "bullet", opts); }, "> [!note]\n> text\n> - |");
+
+
+// Block type detection
+function detect(doc: string, line: number): string {
+	return detectBlockType(Text.of(doc.split("\n")), line);
+}
+function expectEqual(name: string, actual: unknown, expected: unknown): void {
+	if (JSON.stringify(actual) === JSON.stringify(expected)) passes++;
+	else {
+		failures++;
+		console.error(`FAIL ${name}\n  expected: ${JSON.stringify(expected)}\n  actual:   ${JSON.stringify(actual)}`);
+	}
+}
+expectEqual("detect text", detect("hello", 1), "text");
+expectEqual("detect h2", detect("## hi", 1), "h2");
+expectEqual("detect h6 as h4", detect("###### hi", 1), "h4");
+expectEqual("detect todo", detect("  - [x] done", 1), "todo");
+expectEqual("detect bullet", detect("* item", 1), "bullet");
+expectEqual("detect numbered", detect("12) item", 1), "numbered");
+expectEqual("detect quote", detect("> a\n> b", 2), "quote");
+expectEqual("detect callout", detect("> [!tip] T\n> b", 1), "callout");
+expectEqual("detect toggle", detect("> [!tip]- T\n> b", 1), "toggle");
+expectEqual("detect callout body", detect("> [!tip] T\n> - b", 2), "bullet");
+expectEqual("detect code", detect("```\nx\n```", 2), "code");
+expectEqual("handle block for list", handleBlockAt(Text.of(["- a", "  - b", "- c"]), 1), { start: 1, end: 2 });
+expectEqual("handle block for blank", handleBlockAt(Text.of(["a", "", "b"]), 2), null);
+
+check("move table as one block", "a|\n| x |\n| - |", (v) => moveBlock(v, "down"), "| x |\n| - |\na|");
+
+// Delete
+check("delete line", "a\nb|\nc", deleteBlock, "a\n|c");
+check("delete last line", "a\nb|", deleteBlock, "a|");
+check("delete list item with children", "- a|\n  - a1\n- b", deleteBlock, "|- b");
+check("delete only line", "a|", deleteBlock, "|");
+
+// Drag and drop
+const drop = (start: number, end: number, before: number) => (v: EditorView) => moveLinesTo(v, { start, end }, before);
+check("drop line at top", "a\nb\nc|", drop(3, 3, 1), "c|\na\nb");
+check("drop line at end", "a|\nb\nc", drop(1, 1, 4), "b\nc\na|");
+check("drop block in middle", "- a|\n  - a1\nb\nc", drop(1, 2, 4), "b\n- a|\n  - a1\nc");
+check("drop onto itself is a no-op", "a|\nb", drop(1, 1, 2), "a|\nb");
+check("drop last line up", "a\nb\nc|", drop(3, 3, 2), "a\nc|\nb");
+
+// "+" handle
+check("plus below opens slash", "a|\nb", (v) => insertBlockWithMenu(v, 1, false), "a\n/|\nb");
+check("plus below list skips children", "- a|\n  - c", (v) => insertBlockWithMenu(v, 1, false), "- a\n  - c\n/|");
+check("plus above", "a\nb|", (v) => insertBlockWithMenu(v, 2, true), "a\n/|\nb");
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

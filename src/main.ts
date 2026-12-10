@@ -1,4 +1,4 @@
-import { type Editor, Plugin } from "obsidian";
+import { type Editor, Platform, Plugin } from "obsidian";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { BLOCK_TYPES } from "./blocks";
@@ -9,6 +9,8 @@ import { duplicateBlock, insertLine, moveBlock, toggleWrap, turnInto, type OpsOp
 import { BlockwiseSettingTab, DEFAULT_SETTINGS, type BlockwiseSettings } from "./settings";
 import { SlashMenu } from "./slash-menu";
 import { TurnIntoModal } from "./turn-into-modal";
+import { blockHandles } from "./ui/block-handles";
+import { selectionToolbar } from "./ui/selection-toolbar";
 
 export default class BlockwisePlugin extends Plugin {
 	settings: BlockwiseSettings = { ...DEFAULT_SETTINGS };
@@ -61,6 +63,19 @@ export default class BlockwisePlugin extends Plugin {
 
 	private refreshEditorExtensions(): void {
 		this.editorExtensions.length = 0;
+		if (!Platform.isMobile) {
+			this.editorExtensions.push(
+				selectionToolbar({
+					app: this.app,
+					enabled: () => this.settings.selectionToolbar,
+					opsOptions: () => this.opsOptions(),
+				}),
+				blockHandles({
+					enabled: () => this.settings.blockHandles,
+					opsOptions: () => this.opsOptions(),
+				}),
+			);
+		}
 		this.editorExtensions.push(
 			buildKeymap({
 				groups: {

@@ -1,6 +1,6 @@
 # Blockwise
 
-An [Obsidian](https://obsidian.md) plugin that adds **block-style editing** to the Markdown editor: a slash menu, "turn into" for any block, underline, and keyboard shortcuts to insert, duplicate and move blocks.
+An [Obsidian](https://obsidian.md) plugin that adds **block-style editing** to the Markdown editor: a slash menu, "turn into" for any block, a toolbar for selected text, `+` and `⋮⋮` block handles with drag and drop, underline, and keyboard shortcuts to insert, duplicate and move blocks.
 
 If you came to Obsidian from a block editor such as Notion and miss its editing comfort, Blockwise brings the parts that matter most for writing, **without changing how your notes are stored**. Every block is plain Markdown, so your notes stay readable in any editor and work with every other plugin.
 
@@ -15,6 +15,8 @@ Some of these are new to Obsidian; others already exist in Obsidian and Blockwis
 | Feature | What Blockwise does | Obsidian without Blockwise |
 | --- | --- | --- |
 | [Slash menu](#slash-menu) | Type `/` to pick a block (heading, list, to-do, callout, toggle, code, table…) with icons and search. On an empty line it changes that line; on a line with text it adds the block below. | The core *Slash commands* plugin, off by default, lists every command in the app rather than blocks. |
+| [Block handles](#block-handles) | Hover over a block and `+` and `⋮⋮` appear in the left margin. `+` adds a block below and opens the slash menu. `⋮⋮` opens the block menu (turn into, duplicate, move, delete); drag it to move the block anywhere in the note. | No equivalent. Blocks can only be moved by cutting and pasting, or line by line. |
+| [Selection toolbar](#selection-toolbar) | Select text and a toolbar appears above it: block type, bold, italic, underline, strikethrough, inline code, highlight and link. | No toolbar on desktop. The formatting commands exist, but only in the command palette and the right-click menu. |
 | [Turn into](#turn-into) | Changes the block under the cursor to any other type and keeps the text, from one picker, the right-click menu or a shortcut. Works on several lines at once and converts to and from callouts, toggles and code blocks. | Separate commands for headings, lists, to-dos and quotes. Nothing converts a callout or code block back to text, or a paragraph into a toggle. |
 | Underline | <kbd>Ctrl</kbd>+<kbd>U</kbd> wraps the selection, or the word at the cursor, in `<u>…</u>`. Press it again to remove it. | No underline at all: Markdown has no underline syntax, and Obsidian has no command for the `<u>` tag it can display. |
 | New line below / above | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> opens an empty line below without splitting the current one, wherever the cursor is. Lists, to-dos, numbered lists and quotes continue with the right marker. | No equivalent. <kbd>Enter</kbd> splits the line at the cursor. |
@@ -108,9 +110,32 @@ How blocks are converted:
 | Callout's first line, or a quote | Any type | The whole callout or quote is unwrapped and converted |
 | A line inside a callout | Line types | Only that line changes; it stays inside the callout |
 
+## Block handles
+
+Move the mouse over a block and two buttons appear in the left margin, next to Obsidian's fold arrow:
+
+- **`+`** adds an empty line below the block and opens the [slash menu](#slash-menu). <kbd>Alt</kbd>-click adds it above.
+- **`⋮⋮`** opens the block menu when you click it: *Turn into*, *Duplicate*, *Move up*, *Move down* and *Delete*.
+- **Drag `⋮⋮`** to move the block. A line shows where it will land; scroll by dragging near the top or bottom edge.
+
+A block is a paragraph, a heading, a list item with its nested items, a whole callout, quote, code block or table. The handles hide while you type and come back when you move the mouse.
+
+## Selection toolbar
+
+Select text with the mouse or the keyboard and a toolbar appears above it:
+
+- **Block type** (for example *Text* ▾): change the block with the same choices as *Turn into*.
+- **Bold, italic, strikethrough, inline code, highlight, link:** run Obsidian's own formatting commands, so the result is exactly what Obsidian writes. A button is highlighted when the selection already has that format.
+- **Underline:** Blockwise's `<u>…</u>` underline.
+
+The toolbar stays hidden inside code blocks and while you are still dragging to select.
+
+Block handles and the selection toolbar are desktop only: on phones and tablets, Obsidian has its own toolbar.
+
 ## Settings
 
 - **Slash menu:** turn the `/` menu on or off.
+- **Selection toolbar** and **Block handles:** turn each one on or off (desktop only).
 - **Keyboard shortcuts:** turn the formatting, block and "turn into" shortcut groups on or off separately.
 - **Callout type:** the type used for new callouts and toggles (default `note`).
 - **Date format:** format for the *Today* item, in [Moment.js](https://momentjs.com/docs/#/displaying/format/) syntax (default `YYYY-MM-DD`).

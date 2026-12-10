@@ -542,3 +542,92 @@ export function prepareBlockLine(view: EditorView): void {
 		userEvent: "input",
 	});
 }
+
+/* ------------------------------------------------------------------ */
+/* Block menu and drag and drop                                         */
+/* ------------------------------------------------------------------ */
+
+/** Text change that removes whole lines `range`, with the line break next to them. */
+function removeLines(doc: Text, range: { start: number; end: number }): { from: number; to: number } {
+	if (range.end < doc.lines) return { from: doc.line(range.start).from, to: doc.line(range.end + 1).from };
+	if (range.start > 1) return { from: doc.line(range.start - 1).to, to: doc.line(range.end).to };
+	return { from: 0, to: doc.length };
+}
+
+/** Deletes the selected blocks (list items with their nested items). */
+export function deleteBlock(view: EditorView): boolean {
+	const { state } = view;
+	const doc = state.doc;
+	const sel = state.selection.main;
+	const { fromLine, toLine } = selectedLines(doc, sel.from, sel.to);
+	const range = blocksInRange(doc, fromLine, toLine);
+	const { from, to } = removeLines(doc, range);
+	const changes = state.changes({ from, to });
+	view.dispatch({
+		changes,
+		selection: EditorSelection.cursor(Math.min(changes.mapPos(from, 1), changes.newLength)),
+		scrollIntoView: true,
+		userEvent: "delete",
+	});
+	return true;
+}
+
+/**
+ * Moves lines `source` so they start at line `before` (1 to `doc.lines + 1`,
+ * counted in the document as it is now). Used by drag and drop.
+ */
+export function moveLinesTo(view: EditorView, source: { start: number; end: number }, before: number): boolean {
+	const { state } = view;
+	const doc = state.doc;
+	if (before >= source.start && before <= source.end + 1) return false;
+	if (source.start === 1 && source.end === doc.lines) return false;
+
+	const text = doc.sliceString(doc.line(source.start).from, doc.line(source.end).to);
+	const removal = removeLines(doc, source);
+	const atEnd = before > doc.lines;
+	const insertAt = atEnd ? doc.length : doc.line(before).from;
+	const insert = atEnd ? "\n" + text : text + "\n";
+	const changes = state.changes([{ from: insertAt, insert }, removal]);
+	const start = changes.mapPos(insertAt, -1) + (atEnd ? 1 : 0);
+	view.dispatch({
+		changes,
+		selection: EditorSelection.cursor(start + doc.line(source.start).length),
+		scrollIntoView: true,
+		userEvent: "move.drop",
+	});
+	return true;
+}
+
+/** Puts the cursor at the end of line `lineNo`, so block commands act on that block. */
+export function selectLine(view: EditorView, lineNo: number): void {
+	const line = view.state.doc.line(lineNo);
+	view.dispatch({ selection: EditorSelection.cursor(line.to) });
+}
+
+/**
+ * Opens an empty line below (or above) the block that starts at `lineNo` and
+ * types `/` there, which opens the slash menu.
+ */
+export function insertBlockWithMenu(view: EditorView, lineNo: number, above: boolean): boolean {
+	const doc = view.state.doc;
+	let at: number;
+	let insert: string;
+	let cursor: number;
+	if (above) {
+		at = doc.line(lineNo).from;
+		insert = "/\n";
+		cursor = at + 1;
+	} else {
+		const block = blockAt(doc, lineNo);
+		at = doc.line(block.end).to;
+		insert = "\n/";
+		cursor = at + 2;
+	}
+	view.dispatch({
+		changes: { from: at, insert },
+		selection: EditorSelection.cursor(cursor),
+		scrollIntoView: true,
+		userEvent: "input.type",
+	});
+	return true;
+}

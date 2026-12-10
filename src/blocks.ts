@@ -172,9 +172,20 @@ export function findQuote(doc: Text, lineNo: number): LineRange | null {
 	return { start, end };
 }
 
-/** Code fence or quote/callout around `lineNo`, if any. */
+/** The run of consecutive table rows (lines starting with `|`) around `lineNo`. */
+export function findTable(doc: Text, lineNo: number): LineRange | null {
+	const isRow = (n: number) => /^[ \t]*\|/.test(doc.line(n).text);
+	if (!isRow(lineNo)) return null;
+	let start = lineNo;
+	let end = lineNo;
+	while (start > 1 && isRow(start - 1)) start--;
+	while (end < doc.lines && isRow(end + 1)) end++;
+	return { start, end };
+}
+
+/** Code fence, quote/callout or table around `lineNo`, if any. */
 export function findContainer(doc: Text, lineNo: number): LineRange | null {
-	return findFence(doc, lineNo) ?? findQuote(doc, lineNo);
+	return findFence(doc, lineNo) ?? findQuote(doc, lineNo) ?? findTable(doc, lineNo);
 }
 
 /**
@@ -220,4 +231,38 @@ export function continuationPrefix(text: string, numberOffset = 1): string {
 		if (m) next = `${Math.max(1, Number(m[1]) + numberOffset)}${m[2]} `;
 	}
 	return quotePrefix + (next ? indent + next : "");
+}
+
+/** The type of the block at `lineNo`, as shown in "Turn into" menus. */
+export function detectBlockType(doc: Text, lineNo: number): BlockTypeId {
+	if (findFence(doc, lineNo)) return "code";
+	const quote = findQuote(doc, lineNo);
+	if (quote) {
+		const header = parseCalloutHeader(parseLine(doc.line(quote.start).text).content);
+		if (!header) return "quote";
+		if (lineNo === quote.start) return header.fold === "-" ? "toggle" : "callout";
+	}
+	return lineType(doc.line(lineNo).text);
+}
+
+function lineType(text: string): BlockTypeId {
+	const { marker } = parseLine(text);
+	const heading = /^(#{1,6})(?:[ \t]|$)/.exec(marker);
+	if (heading) return `h${Math.min(heading[1].length, 4)}` as BlockTypeId;
+	if (/^[-*+][ \t]+\[.\]/.test(marker)) return "todo";
+	if (/^[-*+]/.test(marker)) return "bullet";
+	if (/^\d/.test(marker)) return "numbered";
+	return "text";
+}
+
+/**
+ * The block a block handle stands for at `lineNo`: a whole code block or
+ * quote, or a single line (list items get their own handle, and move with
+ * their nested items). `null` for an empty line.
+ */
+export function handleBlockAt(doc: Text, lineNo: number): LineRange | null {
+	const container = findContainer(doc, lineNo);
+	if (container) return container;
+	if (isBlank(doc.line(lineNo).text)) return null;
+	return blockAt(doc, lineNo);
 }

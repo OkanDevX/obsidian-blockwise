@@ -1,9 +1,13 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Platform, PluginSettingTab, Setting } from "obsidian";
 import type BlockwisePlugin from "./main";
 import { describeShortcuts } from "./keymap";
 
 export interface BlockwiseSettings {
 	slashMenu: boolean;
+	/** Floating toolbar above selected text (desktop only). */
+	selectionToolbar: boolean;
+	/** `+` and `⋮⋮` handles in the margin next to blocks (desktop only). */
+	blockHandles: boolean;
 	formattingShortcuts: boolean;
 	blockShortcuts: boolean;
 	turnIntoShortcuts: boolean;
@@ -15,6 +19,8 @@ export interface BlockwiseSettings {
 
 export const DEFAULT_SETTINGS: BlockwiseSettings = {
 	slashMenu: true,
+	selectionToolbar: true,
+	blockHandles: true,
 	formattingShortcuts: true,
 	blockShortcuts: true,
 	turnIntoShortcuts: true,
@@ -50,6 +56,28 @@ export class BlockwiseSettingTab extends PluginSettingTab {
 				cls: "blockwise-setting-warning",
 				text: "Obsidian's core \"Slash commands\" plugin is also turned on, so typing / opens two menus. Turn one of them off.",
 			});
+		}
+
+		if (!Platform.isMobile) {
+			new Setting(containerEl)
+				.setName("Selection toolbar")
+				.setDesc("Show a toolbar above selected text to format it or change the block type.")
+				.addToggle((t) =>
+					t.setValue(settings.selectionToolbar).onChange(async (v) => {
+						settings.selectionToolbar = v;
+						await save();
+					}),
+				);
+
+			new Setting(containerEl)
+				.setName("Block handles")
+				.setDesc("Show + and ⋮⋮ next to the block under the mouse: + adds a block, ⋮⋮ opens the block menu or moves the block when dragged.")
+				.addToggle((t) =>
+					t.setValue(settings.blockHandles).onChange(async (v) => {
+						settings.blockHandles = v;
+						await save();
+					}),
+				);
 		}
 
 		new Setting(containerEl).setName("Keyboard shortcuts").setHeading();

@@ -58,6 +58,10 @@ $env:OBSIDIAN_PLUGIN_DIR = "C:\path\to\test-vault\.obsidian\plugins\blockwise"; 
 | `src/slash-menu.ts` | The `/` menu |
 | `src/turn-into-modal.ts` | The "Turn into…" picker |
 | `src/settings.ts` | Settings and the settings tab |
+| `src/ctrl-enter.ts` | Lets <kbd>Ctrl</kbd>+<kbd>Enter</kbd> insert a line when the cursor is not on a link |
+| `src/ui/selection-toolbar.ts` | Toolbar above selected text |
+| `src/ui/block-handles.ts` | `+` and `⋮⋮` handles, block menu, drag and drop |
+| `src/ui/menus.ts` | Shared menu helpers |
 | `test/ops.test.ts` | Tests for the editor operations |
 
 The operations in `src/ops.ts` are plain [CodeMirror 6](https://codemirror.net) commands: they take an `EditorView`, make one transaction (one undo step) and return `true`. They do not import Obsidian, so the tests run in Node without it.
