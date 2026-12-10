@@ -3,8 +3,8 @@
  *
  * Obsidian's own hotkeys run before any editor keymap, so every key here is
  * one that Obsidian leaves free by default. `Mod-Enter` is the exception:
- * Obsidian uses it only when the cursor is on a link (open in a new tab), and
- * passes it on otherwise.
+ * Obsidian's "Open link under cursor in new tab" takes it, so `ctrl-enter.ts`
+ * handles it there; the entry below covers users who moved that hotkey.
  */
 
 import { Prec, type Extension } from "@codemirror/state";

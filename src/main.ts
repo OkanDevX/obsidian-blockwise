@@ -2,6 +2,7 @@ import { type Editor, Plugin } from "obsidian";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { BLOCK_TYPES } from "./blocks";
+import { patchCtrlEnter } from "./ctrl-enter";
 import { getEditorView } from "./editor-view";
 import { buildKeymap } from "./keymap";
 import { duplicateBlock, insertLine, moveBlock, toggleWrap, turnInto, type OpsOptions } from "./ops";
@@ -23,6 +24,7 @@ export default class BlockwisePlugin extends Plugin {
 		this.registerEditorSuggest(new SlashMenu(this));
 		this.addSettingTab(new BlockwiseSettingTab(this.app, this));
 		this.registerCommands();
+		this.register(patchCtrlEnter(this.app, () => this.settings.blockShortcuts));
 
 		this.registerEvent(
 			this.app.workspace.on("editor-menu", (menu, editor) => {
