@@ -122,6 +122,8 @@ Move the mouse over a block and two buttons appear in the left margin, next to O
 
 A block is a paragraph, a heading, a list item with its nested items, a whole callout, quote, code block or table. The handles hide while you type and come back when you move the mouse.
 
+In a narrow pane, where Obsidian leaves little room left of the text, Blockwise widens the left margin just enough for the handles so they never cover your text.
+
 ## Selection toolbar
 
 Select text with the mouse or the keyboard and a toolbar appears above it:

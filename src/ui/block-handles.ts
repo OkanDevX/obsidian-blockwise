@@ -24,6 +24,10 @@ const HANDLE_HEIGHT = 24;
 const GAP = 26;
 /** Mouse movement that turns a press on the grip into a drag. */
 const DRAG_THRESHOLD = 4;
+/** Width of the two handles, as set in styles.css. */
+const HANDLES_WIDTH = 45;
+/** Room the handles need left of the text: the handles, the gap and a small margin. */
+const REQUIRED_SPACE = HANDLES_WIDTH + GAP + 4;
 
 export function blockHandles(host: HandlesHost): Extension {
 	return ViewPlugin.define((view) => new BlockHandles(view, host));
@@ -69,14 +73,17 @@ class BlockHandles implements PluginValue {
 		view.dom.addEventListener("mousemove", this.onMouseMove);
 		view.dom.addEventListener("mouseleave", this.onMouseLeave);
 		view.scrollDOM.addEventListener("scroll", this.onScroll, { passive: true });
+		this.measureMargin();
 	}
 
 	update(update: ViewUpdate): void {
+		if (update.geometryChanged) this.measureMargin();
 		if (this.drag?.active) return;
 		if (update.docChanged || update.geometryChanged) this.hide();
 	}
 
 	destroy(): void {
+		this.setExtraMargin(null);
 		this.view.dom.removeEventListener("mousemove", this.onMouseMove);
 		this.view.dom.removeEventListener("mouseleave", this.onMouseLeave);
 		this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
@@ -84,10 +91,63 @@ class BlockHandles implements PluginValue {
 		this.indicator.remove();
 	}
 
+	/** Handles are shown in note tabs only: not in canvas cards, hover previews or embeds. */
+	private isActive(): boolean {
+		if (!this.host.enabled()) return false;
+		const dom = this.view.dom;
+		return dom.closest('.workspace-leaf-content[data-type="markdown"]') !== null && dom.closest(".markdown-embed, .hover-popover") === null;
+	}
+
+	/* ----------------------- room for the handles ----------------------- */
+
+	/** Left padding of the editor before Blockwise changed it. */
+	private basePadding: number | null = null;
+	private extraPadding: number | null = null;
+
+	/**
+	 * In a narrow pane Obsidian leaves little room left of the text, and the
+	 * handles would cover it. When that happens, widen the editor's left
+	 * padding just enough for them; wide panes are left as they are.
+	 */
+	private measureMargin(): void {
+		this.view.requestMeasure({
+			key: this,
+			read: (view) => {
+				if (!this.isActive()) return null;
+				const scroller = view.scrollDOM;
+				const sizer = view.contentDOM.closest(".cm-sizer");
+				if (!(sizer instanceof HTMLElement)) return null;
+				const style = getComputedStyle(scroller);
+				const base = this.extraPadding === null ? parseFloat(style.paddingLeft) : (this.basePadding ?? 0);
+				const paddingRight = parseFloat(style.paddingRight);
+				const maxWidth = parseFloat(getComputedStyle(sizer).maxWidth);
+				// Space left of the text with Obsidian's own padding: the padding, half of
+				// what readable line width leaves free, and anything inside the sizer.
+				const slack = Number.isFinite(maxWidth) ? Math.max(0, (scroller.clientWidth - base - paddingRight - maxWidth) / 2) : 0;
+				const inner = view.contentDOM.getBoundingClientRect().left - sizer.getBoundingClientRect().left;
+				const natural = base + slack + inner;
+				return { base, extra: natural >= REQUIRED_SPACE ? null : Math.ceil(REQUIRED_SPACE - natural) };
+			},
+			write: (result) => {
+				if (!result) return this.setExtraMargin(null);
+				this.basePadding = result.base;
+				this.setExtraMargin(result.extra);
+			},
+		});
+	}
+
+	private setExtraMargin(extra: number | null): void {
+		if (extra === this.extraPadding) return;
+		this.extraPadding = extra;
+		const scroller = this.view.scrollDOM;
+		if (extra === null) scroller.style.removeProperty("padding-left");
+		else scroller.style.setProperty("padding-left", `${(this.basePadding ?? 0) + extra}px`);
+	}
+
 	/* -------------------------- showing the handles -------------------------- */
 
 	private readonly onMouseMove = (event: MouseEvent) => {
-		if (this.drag || !this.host.enabled()) return;
+		if (this.drag || !this.isActive()) return;
 		if (event.target instanceof Node && this.dom.contains(event.target)) return;
 		const lineNo = this.lineAtY(event.clientY);
 		const block = lineNo === null ? null : handleBlockAt(this.view.state.doc, lineNo);

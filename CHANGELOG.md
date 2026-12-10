@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Fix: in a narrow pane (a split, or a wide sidebar next to the note) the `+` and `⋮⋮` handles covered the start of the text. Blockwise now adds just enough left padding for them when Obsidian's margin is too small; wider panes are unchanged.
+- Block handles no longer appear in canvas cards, hover previews and embedded notes.
+
 ## 0.3.0
 
 - Text color: color selected text, or every line of a block, with the theme's colors (gray, red, orange, yellow, green, cyan, blue, purple, pink). Stored as `<span style="color: var(--color-…)">`.
