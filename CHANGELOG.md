@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Text color: color selected text, or every line of a block, with the theme's colors (gray, red, orange, yellow, green, cyan, blue, purple, pink). Stored as `<span style="color: var(--color-…)">`.
+- Background color: Obsidian's own colored highlights (`==🔴text==`) for selected text or a whole block. Needs Obsidian 1.15 or later.
+- Color button in the selection toolbar and a *Color* submenu in the block menu.
+
 ## 0.2.0
 
 - Block handles: hover over a block to see `+` and `⋮⋮` in the left margin. `+` adds a block below (Alt-click: above) and opens the slash menu.

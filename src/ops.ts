@@ -631,3 +631,84 @@ export function insertBlockWithMenu(view: EditorView, lineNo: number, above: boo
 	});
 	return true;
 }
+
+/* ------------------------------------------------------------------ */
+/* Text color                                                           */
+/* ------------------------------------------------------------------ */
+
+const COLOR_OPEN_AT_END = /<span style="color: ?var\(--[a-z0-9-]+\)">$/;
+const COLOR_WHOLE = /^<span style="color: ?var\(--[a-z0-9-]+\)">([\s\S]*)<\/span>$/;
+const COLOR_ANY = /<span style="color: ?var\(--[a-z0-9-]+\)">([\s\S]*?)<\/span>/g;
+const CLOSE = "</span>";
+
+/**
+ * Change that gives the text from `from` to `to` the color `cssVar` (an
+ * Obsidian CSS variable such as `--color-red`), or removes its color when
+ * `cssVar` is null. An existing color around or inside the text is replaced.
+ */
+function colorChange(doc: Text, from: number, to: number, cssVar: string | null) {
+	const opening = COLOR_OPEN_AT_END.exec(doc.sliceString(Math.max(0, from - 60), from));
+	if (opening && doc.sliceString(to, to + CLOSE.length) === CLOSE) {
+		from -= opening[0].length;
+		to += CLOSE.length;
+	}
+	const text = doc.sliceString(from, to);
+	const inner = (COLOR_WHOLE.exec(text)?.[1] ?? text).replace(COLOR_ANY, "$1");
+	const open = cssVar ? `<span style="color: var(${cssVar})">` : "";
+	const close = cssVar ? CLOSE : "";
+	// Plain text: insert the tags around it, so a cursor inside stays where it is.
+	const changes: ChangeSpec =
+		inner === text
+			? [
+					{ from, insert: open },
+					{ from: to, insert: close },
+				]
+			: { from, to, insert: open + inner + close };
+	return { from, changes, innerOffset: open.length, innerLength: inner.length };
+}
+
+/** Colors the selection (or the word at the cursor), keeping the text selected. */
+export function setTextColor(view: EditorView, cssVar: string | null): boolean {
+	const { state } = view;
+	const tr = state.changeByRange((range) => {
+		let { from, to } = range;
+		if (range.empty) {
+			const word = state.wordAt(range.head);
+			if (!word) return { range };
+			({ from, to } = word);
+		}
+		const change = colorChange(state.doc, from, to, cssVar);
+		const start = change.from + change.innerOffset;
+		return { changes: change.changes, range: EditorSelection.range(start, start + change.innerLength) };
+	});
+	view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: "input" }));
+	return true;
+}
+
+/** Text of each line of a block, without list, heading or quote markers. Code is left out. */
+export function blockContentRanges(doc: Text, range: { start: number; end: number }): { from: number; to: number }[] {
+	const roles = fenceRoles(doc, range.start, range.end);
+	const result: { from: number; to: number }[] = [];
+	for (let n = range.start; n <= range.end; n++) {
+		if (roles[n - range.start] !== null) continue;
+		const line = doc.line(n);
+		const parsed = parseLine(line.text);
+		let content = parsed.content;
+		if (parsed.quote) {
+			const header = parseCalloutHeader(parsed.indent + parsed.marker + parsed.content);
+			if (header) content = header.title;
+		}
+		if (/^\|/.test(line.text.trim()) || isBlank(content)) continue;
+		result.push({ from: line.to - content.length, to: line.to });
+	}
+	return result;
+}
+
+/** Colors the text of every line of a block. */
+export function setBlockTextColor(view: EditorView, range: { start: number; end: number }, cssVar: string | null): boolean {
+	const { state } = view;
+	const changes = blockContentRanges(state.doc, range).map((r) => colorChange(state.doc, r.from, r.to, cssVar).changes);
+	if (changes.length === 0) return false;
+	view.dispatch({ changes, userEvent: "input" });
+	return true;
+}

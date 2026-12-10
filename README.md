@@ -16,7 +16,9 @@ Some of these are new to Obsidian; others already exist in Obsidian and Blockwis
 | --- | --- | --- |
 | [Slash menu](#slash-menu) | Type `/` to pick a block (heading, list, to-do, callout, toggle, code, table…) with icons and search. On an empty line it changes that line; on a line with text it adds the block below. | The core *Slash commands* plugin, off by default, lists every command in the app rather than blocks. |
 | [Block handles](#block-handles) | Hover over a block and `+` and `⋮⋮` appear in the left margin. `+` adds a block below and opens the slash menu. `⋮⋮` opens the block menu (turn into, duplicate, move, delete); drag it to move the block anywhere in the note. | No equivalent. Blocks can only be moved by cutting and pasting, or line by line. |
-| [Selection toolbar](#selection-toolbar) | Select text and a toolbar appears above it: block type, bold, italic, underline, strikethrough, inline code, highlight and link. | No toolbar on desktop. The formatting commands exist, but only in the command palette and the right-click menu. |
+| [Selection toolbar](#selection-toolbar) | Select text and a toolbar appears above it: block type, bold, italic, underline, strikethrough, inline code, highlight, link and color. | No toolbar on desktop. The formatting commands exist, but only in the command palette and the right-click menu. |
+| [Text color](#colors) | Colors selected text, or a whole block from the block menu, with the theme's colors. | No text color. |
+| [Background color](#colors) | Gives selected text, or every line of a block, a colored background. | Obsidian 1.15+ has colored highlights through its *Toggle red highlight*… commands, but no shortcut or menu for them, and nothing to color a whole block. |
 | [Turn into](#turn-into) | Changes the block under the cursor to any other type and keeps the text, from one picker, the right-click menu or a shortcut. Works on several lines at once and converts to and from callouts, toggles and code blocks. | Separate commands for headings, lists, to-dos and quotes. Nothing converts a callout or code block back to text, or a paragraph into a toggle. |
 | Underline | <kbd>Ctrl</kbd>+<kbd>U</kbd> wraps the selection, or the word at the cursor, in `<u>…</u>`. Press it again to remove it. | No underline at all: Markdown has no underline syntax, and Obsidian has no command for the `<u>` tag it can display. |
 | New line below / above | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> opens an empty line below without splitting the current one, wherever the cursor is. Lists, to-dos, numbered lists and quotes continue with the right marker. | No equivalent. <kbd>Enter</kbd> splits the line at the cursor. |
@@ -115,7 +117,7 @@ How blocks are converted:
 Move the mouse over a block and two buttons appear in the left margin, next to Obsidian's fold arrow:
 
 - **`+`** adds an empty line below the block and opens the [slash menu](#slash-menu). <kbd>Alt</kbd>-click adds it above.
-- **`⋮⋮`** opens the block menu when you click it: *Turn into*, *Duplicate*, *Move up*, *Move down* and *Delete*.
+- **`⋮⋮`** opens the block menu when you click it: *Turn into*, *Color*, *Duplicate*, *Move up*, *Move down* and *Delete*.
 - **Drag `⋮⋮`** to move the block. A line shows where it will land; scroll by dragging near the top or bottom edge.
 
 A block is a paragraph, a heading, a list item with its nested items, a whole callout, quote, code block or table. The handles hide while you type and come back when you move the mouse.
@@ -127,10 +129,24 @@ Select text with the mouse or the keyboard and a toolbar appears above it:
 - **Block type** (for example *Text* ▾): change the block with the same choices as *Turn into*.
 - **Bold, italic, strikethrough, inline code, highlight, link:** run Obsidian's own formatting commands, so the result is exactly what Obsidian writes. A button is highlighted when the selection already has that format.
 - **Underline:** Blockwise's `<u>…</u>` underline.
+- **Color** (palette icon): text and background [colors](#colors).
 
 The toolbar stays hidden inside code blocks and while you are still dragging to select.
 
 Block handles and the selection toolbar are desktop only: on phones and tablets, Obsidian has its own toolbar.
+
+## Colors
+
+Pick a color from the palette button in the [selection toolbar](#selection-toolbar), or from *Color* in the [block menu](#block-handles) to color every line of a block. Choose *Default* to remove a color.
+
+| | Colors | Stored as |
+| --- | --- | --- |
+| **Text color** | Gray, red, orange, yellow, green, cyan, blue, purple, pink | `<span style="color: var(--color-red)">text</span>` |
+| **Background** | Red, orange, yellow, green, blue, purple | `==🔴text==`, Obsidian's own colored highlight |
+
+Text colors use the theme's color variables, so they adapt to light and dark themes. Without Obsidian (on GitHub, for example) the text shows in its normal color. Background colors need Obsidian 1.15 or later; on older versions only text colors are offered.
+
+Code blocks and tables are not colored.
 
 ## Settings
 

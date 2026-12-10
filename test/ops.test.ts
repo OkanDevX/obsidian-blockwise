@@ -5,7 +5,7 @@
  */
 import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { deleteBlock, duplicateBlock, insertBlockWithMenu, insertLine, moveBlock, moveLinesTo, prepareBlockLine, toggleWrap, turnInto } from "../src/ops";
+import { deleteBlock, duplicateBlock, setBlockTextColor, setTextColor, insertBlockWithMenu, insertLine, moveBlock, moveLinesTo, prepareBlockLine, toggleWrap, turnInto } from "../src/ops";
 import { detectBlockType, handleBlockAt, type BlockTypeId } from "../src/blocks";
 import { Text } from "@codemirror/state";
 
@@ -163,6 +163,18 @@ check("drop last line up", "a\nb\nc|", drop(3, 3, 2), "a\nc|\nb");
 check("plus below opens slash", "a|\nb", (v) => insertBlockWithMenu(v, 1, false), "a\n/|\nb");
 check("plus below list skips children", "- a|\n  - c", (v) => insertBlockWithMenu(v, 1, false), "- a\n  - c\n/|");
 check("plus above", "a\nb|", (v) => insertBlockWithMenu(v, 2, true), "a\n/|\nb");
+
+// Text color
+const red = (v: EditorView) => setTextColor(v, "--color-red");
+check("color selection", "a [word] b", red, 'a <span style="color: var(--color-red)">[word]</span> b');
+check("color word at cursor", "a wo|rd b", red, 'a <span style="color: var(--color-red)">[word]</span> b');
+check("recolor colored text", 'a <span style="color: var(--color-blue)">[word]</span> b', red, 'a <span style="color: var(--color-red)">[word]</span> b');
+check("recolor when span is selected", 'a [<span style="color: var(--color-blue)">word</span>] b', red, 'a <span style="color: var(--color-red)">[word]</span> b');
+check("remove color", 'a <span style="color: var(--color-blue)">[word]</span> b', (v) => setTextColor(v, null), "a [word] b");
+check("color merges nested colors", 'x [a <span style="color: var(--color-blue)">b</span> c]', red, 'x <span style="color: var(--color-red)">[a b c]</span>');
+check("color a block", "- [ ] ta|sk\n  - child", (v) => setBlockTextColor(v, { start: 1, end: 2 }, "--color-green"), '- [ ] <span style="color: var(--color-green)">ta|sk</span>\n  - <span style="color: var(--color-green)">child</span>');
+check("color a callout keeps its header", "> [!note] Ti|tle\n> body", (v) => setBlockTextColor(v, { start: 1, end: 2 }, "--color-red"), '> [!note] <span style="color: var(--color-red)">Ti|tle</span>\n> <span style="color: var(--color-red)">body</span>');
+check("block color skips code", "```\nco|de\n```", (v) => setBlockTextColor(v, { start: 1, end: 3 }, "--color-red"), "```\nco|de\n```");
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

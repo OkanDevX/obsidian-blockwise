@@ -61,6 +61,7 @@ $env:OBSIDIAN_PLUGIN_DIR = "C:\path\to\test-vault\.obsidian\plugins\blockwise"; 
 | `src/ctrl-enter.ts` | Lets <kbd>Ctrl</kbd>+<kbd>Enter</kbd> insert a line when the cursor is not on a link |
 | `src/ui/selection-toolbar.ts` | Toolbar above selected text |
 | `src/ui/block-handles.ts` | `+` and `⋮⋮` handles, block menu, drag and drop |
+| `src/ui/colors.ts` | Text and background colors |
 | `src/ui/menus.ts` | Shared menu helpers |
 | `test/ops.test.ts` | Tests for the editor operations |
 

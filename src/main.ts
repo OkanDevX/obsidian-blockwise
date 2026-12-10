@@ -10,6 +10,8 @@ import { BlockwiseSettingTab, DEFAULT_SETTINGS, type BlockwiseSettings } from ".
 import { SlashMenu } from "./slash-menu";
 import { TurnIntoModal } from "./turn-into-modal";
 import { blockHandles } from "./ui/block-handles";
+import { addBlockColorItems, addSelectionColorItems } from "./ui/colors";
+import { addSubmenu } from "./ui/menus";
 import { selectionToolbar } from "./ui/selection-toolbar";
 
 export default class BlockwisePlugin extends Plugin {
@@ -69,10 +71,13 @@ export default class BlockwisePlugin extends Plugin {
 					app: this.app,
 					enabled: () => this.settings.selectionToolbar,
 					opsOptions: () => this.opsOptions(),
+					addColorItems: (menu, view) => addSelectionColorItems(menu, view),
 				}),
 				blockHandles({
 					enabled: () => this.settings.blockHandles,
 					opsOptions: () => this.opsOptions(),
+					addBlockColorItems: (menu, view, block) =>
+						addSubmenu(menu, "Color", "palette", (submenu) => addBlockColorItems(submenu, view, block)),
 				}),
 			);
 		}

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-blockwise",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Block-style editing for Obsidian: slash menu, turn into, underline and keyboard shortcuts for moving, duplicating and inserting blocks.",
   "main": "main.js",
   "private": true,
