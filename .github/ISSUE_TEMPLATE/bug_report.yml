@@ -1,0 +1,33 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: markdown
+    attributes:
+      label: Markdown before
+      description: The note text you started with. Mark the cursor with `|` if it matters.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The command, shortcut or slash menu item you used.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Blockwise version, Obsidian version, operating system
+      placeholder: Blockwise 0.1.0, Obsidian 1.10.0, Windows 11
+    validations:
+      required: true

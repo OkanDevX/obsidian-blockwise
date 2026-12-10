@@ -1,0 +1,10 @@
+{
+  "id": "blockwise",
+  "name": "Blockwise",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Block-style editing: a slash menu, \"turn into\" for any block, underline, and shortcuts to insert, duplicate and move blocks.",
+  "author": "Okan",
+  "authorUrl": "https://github.com/OkanDevX",
+  "isDesktopOnly": false
+}

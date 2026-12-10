@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build output (attached to GitHub releases instead)
+main.js
+*.js.map
+
+# Plugin settings written by Obsidian
+data.json
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test build output
+test/.out/

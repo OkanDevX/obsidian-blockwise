@@ -1,0 +1,68 @@
+/* Slash menu and "Turn into" picker */
+
+.blockwise-slash-item {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+}
+
+.blockwise-slash-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 36px;
+	height: 36px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+	color: var(--text-muted);
+}
+
+.blockwise-slash-icon svg {
+	width: 18px;
+	height: 18px;
+}
+
+.blockwise-slash-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.blockwise-slash-name {
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+}
+
+.blockwise-slash-description {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Settings */
+
+.blockwise-setting-warning {
+	margin: 0 0 var(--size-4-3);
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-s);
+	background-color: rgba(var(--color-orange-rgb), 0.12);
+	color: var(--text-warning);
+	font-size: var(--font-ui-small);
+}
+
+.blockwise-shortcut-list {
+	margin: var(--size-4-1) 0 0;
+	padding-left: var(--size-4-4);
+}
+
+.blockwise-shortcut-list li {
+	margin: 2px 0;
+}
+
+.blockwise-shortcut-list kbd {
+	font-size: var(--font-ui-smaller);
+}
