@@ -5,14 +5,25 @@
  *   It uses Obsidian's theme colors, so it fits light and dark themes.
  * - Background color uses Obsidian's own colored highlights (`==🔴text==`),
  *   available since Obsidian 1.15. On older versions the background colors
- *   are not offered.
+ *   are not offered. Live preview does not draw a highlight around HTML such
+ *   as `<u>`, so there the background is a span with the same theme color.
  */
 
 import type { EditorView } from "@codemirror/view";
 import { EditorSelection } from "@codemirror/state";
 import { editorInfoField, type Menu, type MenuItem } from "obsidian";
 import type { LineRange } from "../blocks";
-import { blockContentRanges, setBlockTextColor, setTextColor } from "../ops";
+import {
+	blockContentRanges,
+	blockHasHtml,
+	fixHighlightsInLines,
+	hasBackgroundSpan,
+	selectionTouchesHtml,
+	setBackgroundSpan,
+	setBlockBackgroundSpan,
+	setBlockTextColor,
+	setTextColor,
+} from "../ops";
 
 interface TextColor {
 	name: string;
@@ -51,11 +62,43 @@ export function supportsBackgroundColors(view: EditorView): boolean {
 	return highlighter(view) !== null;
 }
 
+interface ColorTarget {
+	text(cssVar: string | null): void;
+	/** Sets the background to a highlight color, or removes it when `color` is null. */
+	background(editor: HighlightEditor, color: string | null): void;
+}
+
+/** Removes Obsidian's highlight from the selection, if it has one. */
+function removeHighlight(editor: HighlightEditor): void {
+	// Toggling without a color removes the highlight, whatever its color.
+	if (editor.isSelectionHighlighted?.() ?? true) editor.toggleHighlight();
+}
+
+/** Lines the selection covers. */
+function selectedLines(view: EditorView): { from: number; to: number } {
+	const { doc, selection } = view.state;
+	return { from: doc.lineAt(selection.main.from).number, to: doc.lineAt(selection.main.to).number };
+}
+
 /** Color items for the selected text. */
 export function addSelectionColorItems(menu: Menu, view: EditorView): void {
 	addColorItems(menu, view, {
 		text: (cssVar) => setTextColor(view, cssVar),
-		select: () => {},
+		background: (editor, color) => {
+			// Repair highlights Obsidian cannot show first, so the new color replaces them.
+			const selected = selectedLines(view);
+			fixHighlightsInLines(view, selected.from, selected.to);
+			// Obsidian's highlight does not show around or inside HTML such as <u>, so use a span there.
+			if (hasBackgroundSpan(view.state) || selectionTouchesHtml(view.state)) {
+				setBackgroundSpan(view, color);
+				if (color === null && editor.isSelectionHighlighted?.()) editor.toggleHighlight();
+				return;
+			}
+			if (color === null) return removeHighlight(editor);
+			editor.toggleHighlight(color);
+			const lines = selectedLines(view);
+			fixHighlightsInLines(view, lines.from, lines.to);
+		},
 	});
 }
 
@@ -63,17 +106,33 @@ export function addSelectionColorItems(menu: Menu, view: EditorView): void {
 export function addBlockColorItems(menu: Menu, view: EditorView, block: LineRange): void {
 	const ranges = blockContentRanges(view.state.doc, block);
 	if (ranges.length === 0) return;
+	const select = () => {
+		const current = blockContentRanges(view.state.doc, block);
+		if (current.length === 0) return;
+		view.dispatch({ selection: EditorSelection.range(current[0].from, current[current.length - 1].to) });
+	};
 	addColorItems(menu, view, {
 		text: (cssVar) => setBlockTextColor(view, block, cssVar),
-		select: () => {
-			const current = blockContentRanges(view.state.doc, block);
-			if (current.length === 0) return;
-			view.dispatch({ selection: EditorSelection.range(current[0].from, current[current.length - 1].to) });
+		background: (editor, color) => {
+			fixHighlightsInLines(view, block.start, block.end);
+			// Lines with HTML (underline, text color) get a span; the others Obsidian's highlight.
+			if (blockHasHtml(view.state.doc, block)) {
+				setBlockBackgroundSpan(view, block, color);
+				if (color === null) {
+					select();
+					if (editor.isSelectionHighlighted?.()) editor.toggleHighlight();
+				}
+				return;
+			}
+			select();
+			if (color === null) return removeHighlight(editor);
+			editor.toggleHighlight(color);
+			fixHighlightsInLines(view, block.start, block.end);
 		},
 	});
 }
 
-function addColorItems(menu: Menu, view: EditorView, target: { text: (cssVar: string | null) => void; select: () => void }): void {
+function addColorItems(menu: Menu, view: EditorView, target: ColorTarget): void {
 	addLabel(menu, "Text color");
 	for (const color of TEXT_COLORS) {
 		menu.addItem((item) => {
@@ -96,9 +155,7 @@ function addColorItems(menu: Menu, view: EditorView, target: { text: (cssVar: st
 			.setTitle("Default")
 			.setIcon("highlighter")
 			.onClick(() => {
-				target.select();
-				// Toggling without a color removes the highlight, whatever its color.
-				if (editor.isSelectionHighlighted?.() ?? true) editor.toggleHighlight();
+				target.background(editor, null);
 				view.focus();
 			}),
 	);
@@ -107,8 +164,7 @@ function addColorItems(menu: Menu, view: EditorView, target: { text: (cssVar: st
 			item.setTitle(color[0].toUpperCase() + color.slice(1))
 				.setIcon("highlighter")
 				.onClick(() => {
-					target.select();
-					editor.toggleHighlight(color);
+					target.background(editor, color);
 					view.focus();
 				});
 			tintIcon(item, `var(--color-${color})`);

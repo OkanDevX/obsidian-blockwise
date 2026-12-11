@@ -5,7 +5,7 @@
  */
 import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { deleteBlock, duplicateBlock, setBlockTextColor, setTextColor, insertBlockWithMenu, insertLine, moveBlock, moveLinesTo, prepareBlockLine, toggleWrap, turnInto } from "../src/ops";
+import { deleteBlock, duplicateBlock, fixHighlightsInLines, hasBackgroundSpan, selectionTouchesHtml, setBackgroundSpan, setBlockTextColor, setTextColor, insertBlockWithMenu, insertLine, moveBlock, moveLinesTo, prepareBlockLine, toggleWrap, turnInto } from "../src/ops";
 import { detectBlockType, handleBlockAt, type BlockTypeId } from "../src/blocks";
 import { Text } from "@codemirror/state";
 
@@ -176,6 +176,49 @@ check("color merges nested colors", 'x [a <span style="color: var(--color-blue)"
 check("color a block", "- [ ] ta|sk\n  - child", (v) => setBlockTextColor(v, { start: 1, end: 2 }, "--color-green"), '- [ ] <span style="color: var(--color-green)">ta|sk</span>\n  - <span style="color: var(--color-green)">child</span>');
 check("color a callout keeps its header", "> [!note] Ti|tle\n> body", (v) => setBlockTextColor(v, { start: 1, end: 2 }, "--color-red"), '> [!note] <span style="color: var(--color-red)">Ti|tle</span>\n> <span style="color: var(--color-red)">body</span>');
 check("block color skips code", "```\nco|de\n```", (v) => setBlockTextColor(v, { start: 1, end: 3 }, "--color-red"), "```\nco|de\n```");
+
+// Highlights around HTML (Obsidian's live preview does not draw them)
+const bg = (color: string) => `<span style="background-color: var(--highlight-background-${color})">`;
+check("underline inside a colored highlight becomes a span", "a ==🟠[word]== b", (v) => toggleWrap(v, "<u>", "</u>"), `a ${bg("orange")}<u>[word]</u></span> b`);
+check("text color inside a colored highlight becomes a span", "a ==🟢[word]== b", (v) => setTextColor(v, "--color-red"), `a ${bg("green")}<span style="color: var(--color-red)">[word]</span></span> b`);
+check("plain highlight around HTML uses the default highlight color", "==<u>x</u>== a|", (v) => toggleWrap(v, "**", "**"), '<span style="background-color: var(--text-highlight-bg)"><u>x</u></span> **a|**');
+check("highlight without HTML is kept", "==🟠word== a|", (v) => toggleWrap(v, "<u>", "</u>"), "==🟠word== <u>a|</u>");
+check("background span recolors", `${bg("orange")}[word]</span>`, (v) => setBackgroundSpan(v, "blue"), `${bg("blue")}[word]</span>`);
+check("background span removed", `x ${bg("orange")}<u>[word]</u></span>`, (v) => setBackgroundSpan(v, null), "x [<u>word</u>]");
+expectEqual(
+	"highlight fixes after Obsidian's own highlight",
+	(() => {
+		const v = makeView("==🟠<u>Saat 15.00'da</u>== kendi|");
+		fixHighlightsInLines(v, 1, 1);
+		return v.state.doc.toString();
+	})(),
+	`${bg("orange")}<u>Saat 15.00'da</u></span> kendi`,
+);
+expectEqual("detects a background span around the selection", hasBackgroundSpan(makeView(`${bg("red")}[x]</span>`).state), true);
+expectEqual("no background span", hasBackgroundSpan(makeView("[x]").state), false);
+expectEqual(
+	"highlight inside a tag becomes a span around it",
+	(() => {
+		const v = makeView("- <u>==🟠Alpha==</u> first|");
+		fixHighlightsInLines(v, 1, 1);
+		return v.state.doc.toString();
+	})(),
+	`- ${bg("orange")}<u>Alpha</u></span> first`,
+);
+expectEqual("selection inside <u> touches HTML", selectionTouchesHtml(makeView("a <u>[word]</u> b").state), true);
+expectEqual("selection with a tag touches HTML", selectionTouchesHtml(makeView("[a <u>word</u>] b").state), true);
+expectEqual("plain selection does not touch HTML", selectionTouchesHtml(makeView("a [word] b").state), false);
+check("background on underlined text uses a span", "a <u>[word]</u> b", (v) => setBackgroundSpan(v, "orange"), `a <u>${bg("orange")}[word]</span></u> b`);
+expectEqual(
+	"recoloring a broken highlight replaces it instead of nesting",
+	(() => {
+		const v = makeView("- ==🟠<u>[Saat]</u>== kendi");
+		fixHighlightsInLines(v, 1, 1);
+		if (hasBackgroundSpan(v.state)) setBackgroundSpan(v, "blue");
+		return show(v);
+	})(),
+	`- ${bg("blue")}[<u>Saat</u>]</span> kendi`,
+);
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Fix: a background color on underlined or colored text did not show. Obsidian's live preview does not draw a highlight (`==🟠text==`) around HTML such as `<u>`, so Blockwise now uses a span with the same theme color there. Underline, text color and background combine in any order.
+- Highlights that already contain HTML, such as `==🟠<u>text</u>==`, are repaired when the line is formatted or colored again.
+
 ## 0.4.0
 
 - Empty lines: click an empty line and the `+` and `⋮⋮` handles appear next to it, as in Notion. `+` on an empty line opens the slash menu on that line instead of adding another one.

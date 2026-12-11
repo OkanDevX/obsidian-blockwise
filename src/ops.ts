@@ -4,7 +4,7 @@
  * returns `true` when it handled the action.
  */
 
-import { EditorSelection, type ChangeSpec, type Text } from "@codemirror/state";
+import { EditorSelection, type ChangeSpec, type EditorState, type Text, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import {
 	type BlockTypeId,
@@ -104,7 +104,7 @@ export function toggleWrap(view: EditorView, open: string, close: string): boole
 		};
 	});
 
-	view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: "input" }));
+	dispatchWithHighlightFixes(view, [tr, { scrollIntoView: true, userEvent: "input" }]);
 	return true;
 }
 
@@ -639,28 +639,41 @@ export function insertBlockWithMenu(view: EditorView, lineNo: number, above: boo
 }
 
 /* ------------------------------------------------------------------ */
-/* Text color                                                           */
+/* Text and background color                                            */
 /* ------------------------------------------------------------------ */
 
-const COLOR_OPEN_AT_END = /<span style="color: ?var\(--[a-z0-9-]+\)">$/;
-const COLOR_WHOLE = /^<span style="color: ?var\(--[a-z0-9-]+\)">([\s\S]*)<\/span>$/;
-const COLOR_ANY = /<span style="color: ?var\(--[a-z0-9-]+\)">([\s\S]*?)<\/span>/g;
 const CLOSE = "</span>";
 
+/** A `<span style="…">` sets one CSS property to a CSS variable. */
+type StyleProperty = "color" | "background-color";
+
+function spanPatterns(property: StyleProperty) {
+	const open = `<span style="${property}: ?var\\(--[a-z0-9-]+\\)">`;
+	return {
+		opening: new RegExp(open),
+		openAtEnd: new RegExp(open + "$"),
+		whole: new RegExp("^" + open + "([\\s\\S]*)</span>$"),
+		any: new RegExp(open + "([\\s\\S]*?)</span>", "g"),
+	};
+}
+
+const PATTERNS: Record<StyleProperty, ReturnType<typeof spanPatterns>> = {
+	color: spanPatterns("color"),
+	"background-color": spanPatterns("background-color"),
+};
+
 /**
- * Change that gives the text from `from` to `to` the color `cssVar` (an
- * Obsidian CSS variable such as `--color-red`), or removes its color when
- * `cssVar` is null. An existing color around or inside the text is replaced.
+ * Change that sets `property` of the text from `from` to `to` to the CSS
+ * variable `cssVar` (for example `--color-red`), or removes it when `cssVar`
+ * is null. A span for the same property around or inside the text is replaced.
  */
-function colorChange(doc: Text, from: number, to: number, cssVar: string | null) {
-	const opening = COLOR_OPEN_AT_END.exec(doc.sliceString(Math.max(0, from - 60), from));
-	if (opening && doc.sliceString(to, to + CLOSE.length) === CLOSE) {
-		from -= opening[0].length;
-		to += CLOSE.length;
-	}
+function styleChange(doc: Text, from: number, to: number, property: StyleProperty, cssVar: string | null) {
+	const patterns = PATTERNS[property];
+	const around = enclosingSpan(doc, from, to, property);
+	if (around) ({ from, to } = around);
 	const text = doc.sliceString(from, to);
-	const inner = (COLOR_WHOLE.exec(text)?.[1] ?? text).replace(COLOR_ANY, "$1");
-	const open = cssVar ? `<span style="color: var(${cssVar})">` : "";
+	const inner = (patterns.whole.exec(text)?.[1] ?? text).replace(patterns.any, "$1");
+	const open = cssVar ? `<span style="${property}: var(${cssVar})">` : "";
 	const close = cssVar ? CLOSE : "";
 	// Plain text: insert the tags around it, so a cursor inside stays where it is.
 	const changes: ChangeSpec =
@@ -673,8 +686,8 @@ function colorChange(doc: Text, from: number, to: number, cssVar: string | null)
 	return { from, changes, innerOffset: open.length, innerLength: inner.length };
 }
 
-/** Colors the selection (or the word at the cursor), keeping the text selected. */
-export function setTextColor(view: EditorView, cssVar: string | null): boolean {
+/** Sets a style on the selection (or the word at the cursor), keeping the text selected. */
+function setStyle(view: EditorView, property: StyleProperty, cssVar: string | null): boolean {
 	const { state } = view;
 	const tr = state.changeByRange((range) => {
 		let { from, to } = range;
@@ -683,12 +696,60 @@ export function setTextColor(view: EditorView, cssVar: string | null): boolean {
 			if (!word) return { range };
 			({ from, to } = word);
 		}
-		const change = colorChange(state.doc, from, to, cssVar);
+		const change = styleChange(state.doc, from, to, property, cssVar);
 		const start = change.from + change.innerOffset;
 		return { changes: change.changes, range: EditorSelection.range(start, start + change.innerLength) };
 	});
-	view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: "input" }));
+	dispatchWithHighlightFixes(view, [tr, { scrollIntoView: true, userEvent: "input" }]);
 	return true;
+}
+
+/** Colors the selection (or the word at the cursor), keeping the text selected. */
+export function setTextColor(view: EditorView, cssVar: string | null): boolean {
+	return setStyle(view, "color", cssVar);
+}
+
+/**
+ * Gives the selection a background with a span, using Obsidian's highlight
+ * color variables. Used where Obsidian's own `==🔴text==` highlight would not
+ * show (see `highlightFixes`). `color` is a highlight color name, or null to
+ * remove the background.
+ */
+export function setBackgroundSpan(view: EditorView, color: string | null): boolean {
+	return setStyle(view, "background-color", color === null ? null : highlightVariable(color));
+}
+
+/** True when the selection (or the word at the cursor) has a background span around or inside it. */
+export function hasBackgroundSpan(state: EditorState): boolean {
+	const range = state.selection.main;
+	const word = range.empty ? state.wordAt(range.head) : null;
+	const from = word ? word.from : range.from;
+	const to = word ? word.to : range.to;
+	if (enclosingSpan(state.doc, from, to, "background-color")) return true;
+	return PATTERNS["background-color"].opening.test(state.doc.sliceString(from, to));
+}
+
+/** An HTML tag at the end of the text before a selection, such as `<u>`. */
+const TAG_AT_END = /<([a-zA-Z]+)(?:\s[^<>]*)?>$/;
+
+/**
+ * The span for `property` around the text from `from` to `to`, looking
+ * through other tags in between: the span in `<span …><u>text</u></span>` is
+ * found from `text`. Returns the span's own range, tags included.
+ */
+function enclosingSpan(doc: Text, from: number, to: number, property: StyleProperty): { from: number; to: number } | null {
+	const patterns = PATTERNS[property];
+	for (let depth = 0; depth < 4; depth++) {
+		const before = doc.sliceString(Math.max(0, from - 100), from);
+		const opening = patterns.openAtEnd.exec(before);
+		if (opening && doc.sliceString(to, to + CLOSE.length) === CLOSE) return { from: from - opening[0].length, to: to + CLOSE.length };
+		const tag = TAG_AT_END.exec(before);
+		const closing = tag ? `</${tag[1]}>` : "";
+		if (!tag || doc.sliceString(to, to + closing.length) !== closing) return null;
+		from -= tag[0].length;
+		to += closing.length;
+	}
+	return null;
 }
 
 /** Text of each line of a block, without list, heading or quote markers. Code is left out. */
@@ -713,7 +774,131 @@ export function blockContentRanges(doc: Text, range: { start: number; end: numbe
 /** Colors the text of every line of a block. */
 export function setBlockTextColor(view: EditorView, range: { start: number; end: number }, cssVar: string | null): boolean {
 	const { state } = view;
-	const changes = blockContentRanges(state.doc, range).map((r) => colorChange(state.doc, r.from, r.to, cssVar).changes);
+	const changes = blockContentRanges(state.doc, range).map((r) => styleChange(state.doc, r.from, r.to, "color", cssVar).changes);
+	if (changes.length === 0) return false;
+	dispatchWithHighlightFixes(view, [{ changes, userEvent: "input" }]);
+	return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Highlights that contain HTML                                         */
+/* ------------------------------------------------------------------ */
+
+/** Obsidian's highlight color emojis (circles and squares both work). */
+const HIGHLIGHT_EMOJI: Record<string, string> = {
+	"🔴": "red",
+	"🟥": "red",
+	"🟠": "orange",
+	"🟧": "orange",
+	"🟡": "yellow",
+	"🟨": "yellow",
+	"🟢": "green",
+	"🟩": "green",
+	"🔵": "blue",
+	"🟦": "blue",
+	"🟣": "purple",
+	"🟪": "purple",
+};
+
+/** A highlight, with or without a color emoji, whose text contains an HTML tag. */
+const HTML_HIGHLIGHT = /==(🔴|🟥|🟠|🟧|🟡|🟨|🟢|🟩|🔵|🟦|🟣|🟪)?([^=\n]*?<\/?[a-zA-Z][^>\n]*>[^=\n]*?)==/gu;
+
+/** CSS variable Obsidian uses for a highlight color; the default highlight when `color` is null. */
+export function highlightVariable(color: string | null): string {
+	return color ? `--highlight-background-${color}` : "--text-highlight-bg";
+}
+
+/**
+ * Obsidian's live preview does not draw a highlight around HTML such as
+ * `<u>` or a colored `<span>`: `==🟠<u>text</u>==` shows no background at
+ * all. Such highlights become a span with the same theme color, which shows
+ * in live preview and reading view alike. Returns the changes for the lines
+ * `lineNumbers`. Only the markers change, so selections inside stay put.
+ */
+export function highlightFixes(doc: Text, lineNumbers: Iterable<number>): ChangeSpec[] {
+	const changes: ChangeSpec[] = [];
+	for (const n of new Set(lineNumbers)) {
+		if (n < 1 || n > doc.lines) continue;
+		const line = doc.line(n);
+		for (const match of line.text.matchAll(HTML_HIGHLIGHT)) {
+			const start = line.from + (match.index ?? 0);
+			const end = start + match[0].length;
+			const emoji = match[1];
+			const color = emoji ? (HIGHLIGHT_EMOJI[emoji] ?? null) : null;
+			changes.push(
+				{ from: start, to: start + 2 + (emoji?.length ?? 0), insert: `<span style="background-color: var(${highlightVariable(color)})">` },
+				{ from: end - 2, to: end, insert: CLOSE },
+			);
+		}
+		// The other way round, a highlight inside a tag: <u>==🟠text==</u>.
+		for (const match of line.text.matchAll(HIGHLIGHT_IN_TAG)) {
+			const start = line.from + (match.index ?? 0);
+			const end = start + match[0].length;
+			const openTag = match[1];
+			const emoji = match[3];
+			const closeTag = match[4];
+			const color = emoji ? (HIGHLIGHT_EMOJI[emoji] ?? null) : null;
+			const markerStart = start + openTag.length;
+			changes.push(
+				{ from: start, insert: `<span style="background-color: var(${highlightVariable(color)})">` },
+				{ from: markerStart, to: markerStart + 2 + (emoji?.length ?? 0) },
+				{ from: end - closeTag.length - 2, to: end - closeTag.length },
+				{ from: end, insert: CLOSE },
+			);
+		}
+	}
+	return changes;
+}
+
+/** A highlight that fills a whole tag: `<u>==🟠text==</u>`. */
+const HIGHLIGHT_IN_TAG = /(<([a-zA-Z]+)(?:\s[^<>\n]*)?>)==(🔴|🟥|🟠|🟧|🟡|🟨|🟢|🟩|🔵|🟦|🟣|🟪)?[^=\n<>]*?==(<\/\2>)/gu;
+
+/**
+ * True when the selection (or the word at the cursor) is inside an HTML tag
+ * or contains one. Obsidian's highlight would not show there, so Blockwise
+ * gives such text a background span instead.
+ */
+export function selectionTouchesHtml(state: EditorState): boolean {
+	const range = state.selection.main;
+	const word = range.empty ? state.wordAt(range.head) : null;
+	const from = word ? word.from : range.from;
+	const to = word ? word.to : range.to;
+	const doc = state.doc;
+	if (/<\/?[a-zA-Z][^>]*>/.test(doc.sliceString(from, to))) return true;
+	return TAG_AT_END.test(doc.sliceString(Math.max(0, from - 100), from)) && /^<\/[a-zA-Z]+>/.test(doc.sliceString(to, to + 20));
+}
+
+/** Applies `highlightFixes` to lines `fromLine` to `toLine`, after changes made by Obsidian itself. */
+export function fixHighlightsInLines(view: EditorView, fromLine: number, toLine: number): void {
+	const lines: number[] = [];
+	for (let n = fromLine; n <= toLine; n++) lines.push(n);
+	const changes = highlightFixes(view.state.doc, lines);
+	if (changes.length > 0) view.dispatch({ changes, userEvent: "input" });
+}
+
+/** Dispatches `specs` as one transaction, together with `highlightFixes` for the lines they changed. */
+function dispatchWithHighlightFixes(view: EditorView, specs: TransactionSpec[]): void {
+	const first = view.state.update(...specs);
+	const doc = first.state.doc;
+	const lines: number[] = [];
+	first.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+		for (let n = doc.lineAt(fromB).number; n <= doc.lineAt(toB).number; n++) lines.push(n);
+	});
+	const fixes = highlightFixes(doc, lines);
+	if (fixes.length === 0) view.dispatch(first);
+	else view.dispatch(view.state.update(...specs, { changes: fixes, sequential: true }));
+}
+
+/** True when any line of a block contains an HTML tag, such as `<u>` or a colored span. */
+export function blockHasHtml(doc: Text, range: { start: number; end: number }): boolean {
+	return blockContentRanges(doc, range).some((r) => /<\/?[a-zA-Z][^>]*>/.test(doc.sliceString(r.from, r.to)));
+}
+
+/** Gives every line of a block a background span (see `setBackgroundSpan`), or removes it. */
+export function setBlockBackgroundSpan(view: EditorView, range: { start: number; end: number }, color: string | null): boolean {
+	const { state } = view;
+	const cssVar = color === null ? null : highlightVariable(color);
+	const changes = blockContentRanges(state.doc, range).map((r) => styleChange(state.doc, r.from, r.to, "background-color", cssVar).changes);
 	if (changes.length === 0) return false;
 	view.dispatch({ changes, userEvent: "input" });
 	return true;

@@ -160,9 +160,11 @@ Pick a color from the palette button in the [selection toolbar](#selection-toolb
 | | Colors | Stored as |
 | --- | --- | --- |
 | **Text color** | Gray, red, orange, yellow, green, cyan, blue, purple, pink | `<span style="color: var(--color-red)">text</span>` |
-| **Background** | Red, orange, yellow, green, blue, purple | `==🔴text==`, Obsidian's own colored highlight |
+| **Background** | Red, orange, yellow, green, blue, purple | `==🔴text==`, Obsidian's own colored highlight. On underlined or colored text: `<span style="background-color: var(--highlight-background-red)">` |
 
 Text colors use the theme's color variables, so they adapt to light and dark themes. Without Obsidian (on GitHub, for example) the text shows in its normal color. Background colors need Obsidian 1.15 or later; on older versions only text colors are offered.
+
+Obsidian's live preview does not draw a highlight around HTML such as `<u>…</u>` or a colored span, so on such text Blockwise uses a span with the same theme color instead. Underline, text color and background then combine in any order.
 
 Code blocks and tables are not colored.
 
